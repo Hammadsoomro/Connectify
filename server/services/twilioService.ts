@@ -160,18 +160,26 @@ class TwilioService {
 
     for (const country of countries) {
       try {
+        console.log(
+          `Fetching available numbers for ${country}${areaCode ? ` with area code ${areaCode}` : ""}`,
+        );
         const numbers = await this.getAvailableNumbers(
           areaCode,
           limit,
           country,
         );
+        console.log(`Found ${numbers.length} numbers for ${country}`);
         allNumbers.push(...numbers);
-      } catch (error) {
-        console.error(`Error fetching numbers for ${country}:`, error);
+      } catch (error: any) {
+        console.error(
+          `Error fetching numbers for ${country}:`,
+          error.message || error,
+        );
         // Continue with other countries if one fails
       }
     }
 
+    console.log(`Total numbers found across all countries: ${allNumbers.length}`);
     return allNumbers;
   }
 
