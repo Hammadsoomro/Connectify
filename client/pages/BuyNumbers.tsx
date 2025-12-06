@@ -242,7 +242,18 @@ export default function BuyNumbers() {
             </div>
           ) : (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredNumbers.length === 0 ? (
+              {selectedCountry === "ALL" ? (
+                <div className="col-span-full text-center py-12">
+                  <Globe className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">
+                    Select a Country
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Choose a country from the dropdown above to view available
+                    phone numbers for purchase.
+                  </p>
+                </div>
+              ) : filteredNumbers.length === 0 ? (
                 <div className="col-span-full text-center py-12">
                   <Phone className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                   <h3 className="text-lg font-semibold mb-2">
