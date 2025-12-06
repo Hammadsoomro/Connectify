@@ -120,13 +120,21 @@ class TwilioService {
   ): Promise<AvailableNumber[]> {
     try {
       const client = createTwilioClient();
+
+      // Build query parameters - only include areaCode for countries that support it
+      const queryParams: any = {
+        limit,
+        smsEnabled: true,
+      };
+
+      // Only add areaCode for US and Canada, as other countries have different area code formats
+      if (areaCode && (countryCode === "US" || countryCode === "CA")) {
+        queryParams.areaCode = areaCode;
+      }
+
       const availableNumbers = await client
         .availablePhoneNumbers(countryCode)
-        .local.list({
-          areaCode,
-          limit,
-          smsEnabled: true,
-        });
+        .local.list(queryParams);
 
       return availableNumbers.map((num) => ({
         phoneNumber: num.phoneNumber,
@@ -137,7 +145,7 @@ class TwilioService {
         rateCenter: num.rateCenter,
       }));
     } catch (error) {
-      console.error("Error fetching available numbers:", error);
+      console.error(`Error fetching available numbers for ${countryCode}:`, error);
       throw new Error(`Failed to fetch available numbers: ${error}`);
     }
   }
