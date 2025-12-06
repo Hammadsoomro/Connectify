@@ -153,7 +153,7 @@ class TwilioService {
   // Get available numbers for multiple countries
   async getAvailableNumbersAllCountries(
     areaCode?: string,
-    limit: number = 5,
+    limit: number = 20,
   ): Promise<AvailableNumber[]> {
     const countries = ["US", "CA", "GB", "AU", "DE", "FR"];
     const timeout = 8000; // 8 second timeout per country
