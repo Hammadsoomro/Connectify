@@ -156,28 +156,33 @@ class TwilioService {
     limit: number = 5,
   ): Promise<AvailableNumber[]> {
     const countries = ["US", "CA", "GB", "AU", "DE", "FR"];
-    const allNumbers: AvailableNumber[] = [];
+    const timeout = 8000; // 8 second timeout per country
 
-    for (const country of countries) {
-      try {
-        console.log(
-          `Fetching available numbers for ${country}${areaCode ? ` with area code ${areaCode}` : ""}`,
-        );
-        const numbers = await this.getAvailableNumbers(
-          areaCode,
-          limit,
-          country,
-        );
-        console.log(`Found ${numbers.length} numbers for ${country}`);
-        allNumbers.push(...numbers);
-      } catch (error: any) {
-        console.error(
-          `Error fetching numbers for ${country}:`,
-          error.message || error,
-        );
-        // Continue with other countries if one fails
-      }
-    }
+    console.log(
+      `Fetching available numbers for ${countries.length} countries${areaCode ? ` with area code ${areaCode}` : ""}`,
+    );
+
+    // Fetch all countries in parallel with timeout
+    const promises = countries.map((country) =>
+      Promise.race([
+        this.getAvailableNumbers(areaCode, limit, country).catch((error) => {
+          console.error(
+            `Error fetching numbers for ${country}:`,
+            error.message || error,
+          );
+          return [];
+        }),
+        new Promise<AvailableNumber[]>((resolve) => {
+          setTimeout(() => {
+            console.warn(`Timeout fetching numbers for ${country}`);
+            resolve([]);
+          }, timeout);
+        }),
+      ]),
+    );
+
+    const results = await Promise.all(promises);
+    const allNumbers: AvailableNumber[] = results.flat();
 
     console.log(`Total numbers found across all countries: ${allNumbers.length}`);
     return allNumbers;
