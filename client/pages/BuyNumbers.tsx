@@ -74,24 +74,25 @@ export default function BuyNumbers() {
     }
   }, [availableNumbers, selectedCountry]);
 
-  const loadAvailableNumbers = async () => {
-    try {
-      setIsLoading(true);
-      const numbers = await ApiService.getAvailableNumbers();
-      setAvailableNumbers(numbers);
-    } catch (error) {
-      console.error("Error loading available numbers:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleSearch = async () => {
     // Prevent double search
     if (searchLoading) return;
 
     if (!areaCode.trim()) {
-      loadAvailableNumbers();
+      // Reload current country's numbers
+      if (selectedCountry === "ALL") {
+        alert("Please select a country first");
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const numbers = await ApiService.getAvailableNumbers();
+        setAvailableNumbers(numbers);
+      } catch (error) {
+        console.error("Error loading available numbers:", error);
+      } finally {
+        setIsLoading(false);
+      }
       return;
     }
 
