@@ -36,14 +36,33 @@ export default function BuyNumbers() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [purchasingNumber, setPurchasingNumber] = useState<string | null>(null);
 
+  // Load numbers when country is selected
   useEffect(() => {
-    loadAvailableNumbers();
-  }, []);
+    if (selectedCountry === "ALL") {
+      setAvailableNumbers([]);
+      setFilteredNumbers([]);
+      return;
+    }
+
+    const loadNumbersForCountry = async () => {
+      try {
+        setIsLoading(true);
+        const numbers = await ApiService.getAvailableNumbers();
+        setAvailableNumbers(numbers);
+      } catch (error) {
+        console.error("Error loading available numbers:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadNumbersForCountry();
+  }, [selectedCountry]);
 
   // Filter numbers by selected country
   useEffect(() => {
     if (selectedCountry === "ALL") {
-      setFilteredNumbers(availableNumbers);
+      setFilteredNumbers([]);
     } else {
       const selectedCountryName = countries.find(
         (c) => c.code === selectedCountry,
