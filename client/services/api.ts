@@ -26,10 +26,12 @@ class ApiService {
           ...options,
         };
 
-        // Only add timeout for non-login requests to avoid abort issues
+        // Add timeout for requests (longer for slow endpoints)
         if (!endpoint.includes("/auth/login")) {
           const controller = new AbortController();
-          timeoutId = setTimeout(() => controller.abort(), 30000);
+          // Longer timeout for endpoints that fetch from external services
+          const timeoutMs = endpoint.includes("/available") ? 45000 : 30000;
+          timeoutId = setTimeout(() => controller.abort(), timeoutMs);
           config.signal = controller.signal;
         }
 

@@ -56,16 +56,9 @@ export const getPhoneNumbers = async (req: any, res: Response) => {
       }
     }
 
-    if (phoneNumbers.length === 0) {
-      const message =
-        user.role === "admin"
-          ? "No phone numbers purchased yet"
-          : "No phone numbers assigned to this account";
-      console.log(message);
-      return res.status(404).json({ message });
-    }
-
-    console.log(`Returning ${phoneNumbers.length} formatted phone numbers`);
+    console.log(
+      `Returning ${phoneNumbers.length} formatted phone numbers`,
+    );
     res.json(phoneNumbers);
   } catch (error) {
     console.error("Get phone numbers error:", error);

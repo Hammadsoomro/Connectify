@@ -120,13 +120,21 @@ class TwilioService {
   ): Promise<AvailableNumber[]> {
     try {
       const client = createTwilioClient();
+
+      // Build query parameters - only include areaCode for countries that support it
+      const queryParams: any = {
+        limit,
+        smsEnabled: true,
+      };
+
+      // Only add areaCode for US and Canada, as other countries have different area code formats
+      if (areaCode && (countryCode === "US" || countryCode === "CA")) {
+        queryParams.areaCode = areaCode;
+      }
+
       const availableNumbers = await client
         .availablePhoneNumbers(countryCode)
-        .local.list({
-          areaCode,
-          limit,
-          smsEnabled: true,
-        });
+        .local.list(queryParams);
 
       return availableNumbers.map((num) => ({
         phoneNumber: num.phoneNumber,
@@ -137,7 +145,7 @@ class TwilioService {
         rateCenter: num.rateCenter,
       }));
     } catch (error) {
-      console.error("Error fetching available numbers:", error);
+      console.error(`Error fetching available numbers for ${countryCode}:`, error);
       throw new Error(`Failed to fetch available numbers: ${error}`);
     }
   }
@@ -145,25 +153,38 @@ class TwilioService {
   // Get available numbers for multiple countries
   async getAvailableNumbersAllCountries(
     areaCode?: string,
-    limit: number = 5,
+    limit: number = 20,
   ): Promise<AvailableNumber[]> {
     const countries = ["US", "CA", "GB", "AU", "DE", "FR"];
-    const allNumbers: AvailableNumber[] = [];
+    const timeout = 20000; // 20 second timeout per country for real API calls
 
-    for (const country of countries) {
-      try {
-        const numbers = await this.getAvailableNumbers(
-          areaCode,
-          limit,
-          country,
-        );
-        allNumbers.push(...numbers);
-      } catch (error) {
-        console.error(`Error fetching numbers for ${country}:`, error);
-        // Continue with other countries if one fails
-      }
-    }
+    console.log(
+      `Fetching available numbers for ${countries.length} countries${areaCode ? ` with area code ${areaCode}` : ""}`,
+    );
 
+    // Fetch all countries in parallel with timeout - only real numbers
+    const promises = countries.map((country) =>
+      Promise.race([
+        this.getAvailableNumbers(areaCode, limit, country).catch((error) => {
+          console.error(
+            `Error fetching numbers for ${country}:`,
+            error.message || error,
+          );
+          return [];
+        }),
+        new Promise<AvailableNumber[]>((resolve) => {
+          setTimeout(() => {
+            console.warn(`Timeout fetching numbers for ${country}`);
+            resolve([]);
+          }, timeout);
+        }),
+      ]),
+    );
+
+    const results = await Promise.all(promises);
+    const allNumbers: AvailableNumber[] = results.flat();
+
+    console.log(`Total numbers found across all countries: ${allNumbers.length}`);
     return allNumbers;
   }
 
